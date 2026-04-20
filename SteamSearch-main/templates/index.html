@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Steam Profile Analyzer</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --card-bg: #1e293b;
+            --card-header: #0f172a;
+            --text: #e2e8f0;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --border: #334155;
+        }
+        body {
+            background: var(--bg-dark);
+            color: var(--text);
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+        .navbar {
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+        }
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 1rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .card-header {
+            background: var(--card-header);
+            border-bottom: 1px solid var(--border);
+            font-weight: 600;
+            border-radius: 1rem 1rem 0 0 !important;
+        }
+        .btn-primary {
+            background: var(--accent);
+            border: none;
+        }
+        .btn-primary:hover {
+            background: var(--accent-hover);
+        }
+        .avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid var(--accent);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        .friend-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-right: 12px;
+        }
+        .friend-item {
+            cursor: pointer;
+            transition: background 0.2s;
+            background: #1e293b;
+            border: 1px solid var(--border);
+            margin-bottom: 8px;
+            border-radius: 0.5rem;
+            color: var(--text);
+        }
+        .friend-item:hover {
+            background: #2d3a4f;
+            transform: translateX(5px);
+        }
+        .friend-item small.text-muted {
+            color: #9ca3af !important;
+        }
+        .game-card {
+            cursor: pointer;
+            transition: transform 0.2s;
+            background: #1e293b;
+            border-radius: 0.5rem;
+            overflow: hidden;
+        }
+        .game-card:hover {
+            transform: scale(1.02);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        .game-img {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+        }
+        .badge-paid { background: #10b981; }
+        .badge-free { background: #f59e0b; }
+        .search-box {
+            background: #0f172a;
+            border: 1px solid var(--border);
+            color: var(--text);
+        }
+        .search-box:focus {
+            background: #1e293b;
+            color: var(--text);
+            border-color: var(--accent);
+            box-shadow: none;
+        }
+        .search-box::placeholder {
+            color: #6c7a8a;
+        }
+        .sort-btn {
+            background: #0f172a;
+            border: 1px solid var(--border);
+            color: var(--text);
+        }
+        .sort-btn:hover, .sort-btn.active {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+        .tab-content {
+            background: var(--card-bg);
+            border-radius: 0 0 1rem 1rem;
+            padding: 1.5rem;
+        }
+        .nav-tabs .nav-link {
+            color: var(--text);
+            background: transparent;
+            border: none;
+            font-weight: 500;
+            padding: 0.75rem 1.5rem;
+        }
+        .nav-tabs .nav-link.active {
+            background: var(--card-bg);
+            color: var(--accent);
+            border-bottom: 2px solid var(--accent);
+        }
+        .nav-tabs .nav-link:hover {
+            border-color: transparent;
+            color: var(--accent);
+        }
+        .progress {
+            background-color: #334155;
+        }
+        /* Принудительно белый текст во всех ячейках таблицы */
+        .table, .table-striped>tbody>tr,
+        .table-striped>tbody>tr:nth-of-type(odd),
+        .table-striped>tbody>tr:nth-of-type(even),
+        .table tbody tr td,
+        .table tbody tr th {
+            color: #ffffff !important;
+            background-color: transparent;
+        }
+        .table-striped>tbody>tr:nth-of-type(odd) {
+            background-color: #1e293b !important;
+        }
+        .table-striped>tbody>tr:nth-of-type(even) {
+            background-color: #0f172a !important;
+        }
+        @media print {
+            .no-print, .navbar, .btn, .card-header .btn, .nav-tabs {
+                display: none !important;
+            }
+            body {
+                background: white;
+                color: black;
+            }
+            .card, .tab-content {
+                background: white;
+                border: none;
+                padding: 0;
+                margin: 0;
+            }
+            .avatar {
+                border: 1px solid #ccc;
+            }
+            .game-card {
+                break-inside: avoid;
+            }
+            .tab-pane {
+                display: block !important;
+                opacity: 1 !important;
+                visibility: visible !important;
+                page-break-before: auto;
+                page-break-after: avoid;
+                margin-bottom: 20px;
+            }
+            .tab-pane:before {
+                content: attr(id);
+                display: block;
+                font-size: 1.5rem;
+                font-weight: bold;
+                margin-bottom: 1rem;
+                text-transform: capitalize;
+                border-bottom: 2px solid #ccc;
+            }
+            .table, .table-striped>tbody>tr {
+                color: black !important;
+                background-color: transparent !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark sticky-top">
+    <div class="container">
+        <span class="navbar-brand mb-0 h1"><i class="bi bi-steam"></i> Steam Profile Analyzer</span>
+        <button class="btn btn-outline-light no-print" onclick="window.print()"><i class="bi bi-filetype-pdf"></i> Экспорт в PDF</button>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <div class="row g-4 mb-4">
+        <div class="col-md-5 no-print">
+            <div class="card h-100">
+                <div class="card-header"><i class="bi bi-key"></i> API Key</div>
+                <div class="card-body">
+                    <input type="password" id="api_key" class="form-control search-box mb-2" placeholder="Steam Web API Key">
+                    <button id="save_key" class="btn btn-primary w-100"><i class="bi bi-save"></i> Сохранить ключ</button>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-7">
+            <div class="card h-100">
+                <div class="card-header"><i class="bi bi-person"></i> Профиль</div>
+                <div class="card-body">
+                    <div class="input-group">
+                        <input type="text" id="identifier" class="form-control search-box" placeholder="SteamID">
+                        <button id="load_profile" class="btn btn-primary"><i class="bi bi-search"></i> Загрузить</button>
+                    </div>
+                    <div id="loading" class="mt-3" style="display: none;">
+                        <div class="progress">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated" style="width: 100%">Загрузка...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="profile_container" style="display: none;">
+        <ul class="nav nav-tabs" id="profileTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="profile-tab" data-bs-toggle="tab" data-bs-target="#profile" type="button" role="tab"><i class="bi bi-person-circle"></i> Профиль</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="games-tab" data-bs-toggle="tab" data-bs-target="#games" type="button" role="tab"><i class="bi bi-controller"></i> Игры</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="friends-tab" data-bs-toggle="tab" data-bs-target="#friends" type="button" role="tab"><i class="bi bi-people"></i> Друзья</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="stats-tab" data-bs-toggle="tab" data-bs-target="#stats" type="button" role="tab"><i class="bi bi-graph-up"></i> Статистика</button>
+            </li>
+        </ul>
+        <div class="tab-content" id="profileTabsContent">
+            <div class="tab-pane fade show active" id="profile" role="tabpanel">
+                <div class="row">
+                    <div class="col-md-3 text-center">
+                        <img id="avatar" class="avatar mb-3" src="" alt="Avatar">
+                    </div>
+                    <div class="col-md-9">
+                        <div class="row">
+                            <div class="col-sm-6"><strong><i class="bi bi-person-badge"></i> Никнейм:</strong> <span id="personaname"></span></div>
+                            <div class="col-sm-6"><strong><i class="bi bi-qr-code"></i> SteamID:</strong> <span id="steamid"></span></div>
+                            <div class="col-sm-6"><strong><i class="bi bi-wifi"></i> Статус:</strong> <span id="personastate"></span></div>
+                            <div class="col-sm-6"><strong><i class="bi bi-person"></i> Реальное имя:</strong> <span id="realname"></span></div>
+                            <div class="col-sm-6"><strong><i class="bi bi-geo-alt"></i> Страна:</strong> <span id="countrycode"></span></div>
+                            <div class="col-sm-6"><strong><i class="bi bi-calendar"></i> Дата регистрации:</strong> <span id="join_date"></span></div>
+                            <div class="col-sm-6"><strong><i class="bi bi-grid-3x3-gap-fill"></i> Всего игр:</strong> <span id="games_count"></span></div>
+                            <div class="col-sm-6"><strong><i class="bi bi-clock-history"></i> Общее время:</strong> <span id="total_hours"></span> ч</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="tab-pane fade" id="games" role="tabpanel">
+                <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                    <div class="d-flex gap-2">
+                        <input type="text" id="gameSearch" class="form-control search-box" placeholder="Поиск игры..." style="width: 250px;">
+                        <button id="sortByName" class="btn sort-btn"><i class="bi bi-sort-alpha-down"></i> По имени</button>
+                        <button id="sortByTime" class="btn sort-btn active"><i class="bi bi-sort-numeric-down"></i> По времени</button>
+                    </div>
+                    <div>
+                        <button id="viewCards" class="btn btn-primary btn-sm"><i class="bi bi-grid-3x3-gap-fill"></i> Карточки</button>
+                        <button id="viewTable" class="btn btn-outline-secondary btn-sm"><i class="bi bi-table"></i> Таблица</button>
+                    </div>
+                </div>
+                <div id="gamesView"></div>
+            </div>
+            <div class="tab-pane fade" id="friends" role="tabpanel">
+                <div id="friends_list" class="list-group"></div>
+            </div>
+            <div class="tab-pane fade" id="stats" role="tabpanel">
+                <div id="stats_text" class="mb-3"></div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <canvas id="genreChart" height="250"></canvas>
+                    </div>
+                    <div class="col-md-6">
+                        <canvas id="paidFreeChart" height="250"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let currentData = null;
+    let genreChart = null;
+    let paidFreeChart = null;
+    let currentView = 'cards';
+    let currentSort = 'time';
+    let currentSearch = '';
+
+    window.addEventListener('DOMContentLoaded', async () => {
+        try {
+            const response = await fetch('/get_key');
+            const data = await response.json();
+            if (data.api_key) {
+                document.getElementById('api_key').value = data.api_key;
+            }
+        } catch (err) {
+            console.error('Не удалось загрузить ключ', err);
+        }
+    });
+
+    document.getElementById('save_key').onclick = async () => {
+        const apiKey = document.getElementById('api_key').value.trim();
+        if (!apiKey) {
+            alert('Введите API ключ');
+            return;
+        }
+        const response = await fetch('/save_key', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({api_key: apiKey})
+        });
+        if (response.ok) {
+            alert('API ключ сохранён');
+        } else {
+            alert('Ошибка сохранения');
+        }
+    };
+
+    document.getElementById('load_profile').onclick = async () => {
+        const identifier = document.getElementById('identifier').value.trim();
+        const apiKey = document.getElementById('api_key').value.trim();
+        if (!identifier) {
+            alert('Введите SteamID');
+            return;
+        }
+
+        const loadingDiv = document.getElementById('loading');
+        loadingDiv.style.display = 'block';
+        document.getElementById('load_profile').disabled = true;
+        document.getElementById('profile_container').style.display = 'none';
+
+        try {
+            const response = await fetch('/load_profile', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({identifier: identifier, api_key: apiKey})
+            });
+            const data = await response.json();
+            if (!response.ok || data.error) {
+                alert(data.error || 'Ошибка загрузки профиля');
+                return;
+            }
+            currentData = data;
+            displayProfile(data);
+            displayFriends(data.friends);
+            displayStats(data.games);
+            renderGamesView();
+            document.getElementById('profile_container').style.display = 'block';
+        } catch (err) {
+            alert('Ошибка: ' + err.message);
+        } finally {
+            loadingDiv.style.display = 'none';
+            document.getElementById('load_profile').disabled = false;
+        }
+    };
+
+    function displayProfile(data) {
+        const summary = data.summary;
+        document.getElementById('avatar').src = summary.avatarfull || '';
+        document.getElementById('personaname').innerText = summary.personaname || 'N/A';
+        document.getElementById('steamid').innerText = data.steamid;
+        document.getElementById('personastate').innerText = getStatusText(summary.personastate);
+        document.getElementById('realname').innerText = summary.realname || '—';
+        document.getElementById('countrycode').innerText = data.country || '—';
+        document.getElementById('join_date').innerText = data.join_date || '—';
+        const totalHours = data.games.reduce((sum, g) => sum + g.playtime_hours, 0);
+        document.getElementById('games_count').innerText = data.games.length;
+        document.getElementById('total_hours').innerText = totalHours.toFixed(1);
+    }
+
+    function displayFriends(friends) {
+        const container = document.getElementById('friends_list');
+        container.innerHTML = '';
+        for (const friend of friends) {
+            const div = document.createElement('div');
+            div.className = 'list-group-item friend-item d-flex align-items-center';
+            const avatarImg = document.createElement('img');
+            avatarImg.className = 'friend-avatar';
+            avatarImg.src = friend.avatar || 'https://via.placeholder.com/40?text=No+Avatar';
+            avatarImg.onerror = function() { this.src = 'https://via.placeholder.com/40?text=No+Avatar'; };
+            const infoDiv = document.createElement('div');
+            infoDiv.className = 'flex-grow-1';
+            infoDiv.innerHTML = `<strong>${escapeHtml(friend.personaname)}</strong><br><small class="text-muted">${friend.steamid}</small>`;
+            const arrowIcon = document.createElement('i');
+            arrowIcon.className = 'bi bi-arrow-right-circle';
+            div.appendChild(avatarImg);
+            div.appendChild(infoDiv);
+            div.appendChild(arrowIcon);
+            div.onclick = () => {
+                document.getElementById('identifier').value = friend.steamid;
+                document.getElementById('load_profile').click();
+            };
+            container.appendChild(div);
+        }
+    }
+
+    function displayStats(games) {
+        const genreTime = {};
+        let freeTime = 0;
+        let paidTime = 0;
+        for (const game of games) {
+            const hours = game.playtime_hours;
+            if (game.is_free) freeTime += hours;
+            else paidTime += hours;
+            for (const genre of game.genres) {
+                genreTime[genre] = (genreTime[genre] || 0) + hours;
+            }
+        }
+        const totalHours = freeTime + paidTime;
+        document.getElementById('stats_text').innerHTML = `
+            <div class="alert alert-dark bg-dark text-light border-secondary">
+                <i class="bi bi-info-circle"></i> <strong>Общее время:</strong> ${totalHours.toFixed(1)} ч &nbsp;|&nbsp;
+                <strong>Платные игры:</strong> ${paidTime.toFixed(1)} ч (${totalHours ? (paidTime/totalHours*100).toFixed(1) : 0}%) &nbsp;|&nbsp;
+                <strong>Бесплатные игры:</strong> ${freeTime.toFixed(1)} ч (${totalHours ? (freeTime/totalHours*100).toFixed(1) : 0}%)
+            </div>
+        `;
+
+        const sortedGenres = Object.entries(genreTime).sort((a,b) => b[1] - a[1]).slice(0,5);
+        const labels = sortedGenres.map(g => g[0]);
+        const values = sortedGenres.map(g => g[1]);
+
+        if (genreChart) genreChart.destroy();
+        const ctx1 = document.getElementById('genreChart').getContext('2d');
+        genreChart = new Chart(ctx1, {
+            type: 'bar',
+            data: { labels: labels, datasets: [{ label: 'Часы', data: values, backgroundColor: '#3b82f6' }] },
+            options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { labels: { color: '#e2e8f0' } } } }
+        });
+
+        if (paidFreeChart) paidFreeChart.destroy();
+        const ctx2 = document.getElementById('paidFreeChart').getContext('2d');
+        paidFreeChart = new Chart(ctx2, {
+            type: 'pie',
+            data: { labels: ['Платные', 'Бесплатные'], datasets: [{ data: [paidTime, freeTime], backgroundColor: ['#10b981', '#f59e0b'] }] },
+            options: { responsive: true, plugins: { legend: { labels: { color: '#e2e8f0' } } } }
+        });
+    }
+
+    function renderGamesView() {
+        if (!currentData || !currentData.games) return;
+        let games = [...currentData.games];
+        if (currentSearch) {
+            games = games.filter(g => g.name.toLowerCase().includes(currentSearch.toLowerCase()));
+        }
+        if (currentSort === 'time') {
+            games.sort((a,b) => b.playtime_hours - a.playtime_hours);
+        } else if (currentSort === 'name') {
+            games.sort((a,b) => a.name.localeCompare(b.name));
+        }
+
+        const container = document.getElementById('gamesView');
+        container.innerHTML = '';
+
+        if (currentView === 'cards') {
+            const rowDiv = document.createElement('div');
+            rowDiv.className = 'row g-3';
+            for (const game of games) {
+                const col = document.createElement('div');
+                col.className = 'col-md-4 col-lg-3';
+                const card = document.createElement('div');
+                card.className = 'game-card card h-100';
+                const img = document.createElement('img');
+                img.className = 'game-img';
+                img.src = `https://steamcdn-a.akamaihd.net/steam/apps/${game.appid}/header.jpg`;
+                img.alt = game.name;
+                img.onerror = function() { this.src = 'https://via.placeholder.com/460x215?text=No+Image'; };
+                const body = document.createElement('div');
+                body.className = 'card-body';
+                const title = document.createElement('h6');
+                title.className = 'card-title';
+                title.textContent = game.name;
+                const text = document.createElement('p');
+                text.className = 'card-text small';
+                text.innerHTML = `
+                    <i class="bi bi-clock"></i> ${game.playtime_hours.toFixed(1)} ч<br>
+                    <i class="bi bi-tags"></i> ${escapeHtml(game.genres.slice(0,2).join(', ')) || '—'}<br>
+                    ${game.is_free ? '<span class="badge badge-free">Бесплатная</span>' : '<span class="badge badge-paid">Платная</span>'}
+                `;
+                body.appendChild(title);
+                body.appendChild(text);
+                card.appendChild(img);
+                card.appendChild(body);
+                col.appendChild(card);
+                rowDiv.appendChild(col);
+            }
+            container.appendChild(rowDiv);
+        } else {
+            const table = document.createElement('table');
+            table.className = 'table table-striped';
+            const thead = document.createElement('thead');
+            thead.innerHTML = '<tr><th>Название</th><th>Часов</th><th>Жанры</th><th>Тип</th>';
+            const tbody = document.createElement('tbody');
+            for (const game of games) {
+                const row = tbody.insertRow();
+                row.insertCell(0).textContent = game.name;
+                row.insertCell(1).textContent = game.playtime_hours.toFixed(1);
+                row.insertCell(2).textContent = game.genres.slice(0,3).join(', ');
+                const typeCell = row.insertCell(3);
+                typeCell.innerHTML = game.is_free ? '<span class="badge badge-free">Бесплатная</span>' : '<span class="badge badge-paid">Платная</span>';
+            }
+            table.appendChild(thead);
+            table.appendChild(tbody);
+            container.appendChild(table);
+        }
+    }
+
+    function getStatusText(state) {
+        const states = {0:'Офлайн',1:'Онлайн',2:'Занят',3:'В отлучке',4:'Спит',5:'Хочет играть',6:'Хочет торговать'};
+        return states[state] || 'Неизвестно';
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+
+    document.getElementById('gameSearch').addEventListener('input', (e) => {
+        currentSearch = e.target.value;
+        renderGamesView();
+    });
+    document.getElementById('sortByName').addEventListener('click', () => {
+        currentSort = 'name';
+        document.getElementById('sortByName').classList.add('active');
+        document.getElementById('sortByTime').classList.remove('active');
+        renderGamesView();
+    });
+    document.getElementById('sortByTime').addEventListener('click', () => {
+        currentSort = 'time';
+        document.getElementById('sortByTime').classList.add('active');
+        document.getElementById('sortByName').classList.remove('active');
+        renderGamesView();
+    });
+    document.getElementById('viewCards').addEventListener('click', () => {
+        currentView = 'cards';
+        document.getElementById('viewCards').classList.add('btn-primary');
+        document.getElementById('viewCards').classList.remove('btn-outline-secondary');
+        document.getElementById('viewTable').classList.remove('btn-primary');
+        document.getElementById('viewTable').classList.add('btn-outline-secondary');
+        renderGamesView();
+    });
+    document.getElementById('viewTable').addEventListener('click', () => {
+        currentView = 'table';
+        document.getElementById('viewTable').classList.add('btn-primary');
+        document.getElementById('viewTable').classList.remove('btn-outline-secondary');
+        document.getElementById('viewCards').classList.remove('btn-primary');
+        document.getElementById('viewCards').classList.add('btn-outline-secondary');
+        renderGamesView();
+    });
+</script>
+</body>
+</html>
